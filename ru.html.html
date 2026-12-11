@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Шпаргалка: M.2, SATA и USB | Tech Guide</title>
+<style>
+    /* Базовые переменные */
+    :root {
+        --bg-dark: #060810;
+        --bg-card: rgba(18, 23, 38, 0.75);
+        --bg-card-hover: rgba(28, 35, 55, 0.85);
+        --border-glow: rgba(80, 100, 180, 0.25);
+        --text-main: #e2e8f0;
+        --text-muted: #94a3b8;
+        --accent-cyan: #00f2fe;
+        --accent-purple: #b066fe;
+        --accent-green: #00e676;
+        --accent-orange: #ff9100;
+        --accent-red: #ff3d00;
+        --pin-color: #fbbf24;
+        --plate-bg: #111624;
+        --plate-inner: #1e2538;
+    }
+
+    /* Базовые настройки */
+    body {
+        font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        background-color: var(--bg-dark);
+        background-image: 
+            radial-gradient(circle at 15% 15%, rgba(176, 102, 254, 0.08) 0%, transparent 40%),
+            radial-gradient(circle at 85% 85%, rgba(0, 242, 254, 0.08) 0%, transparent 40%);
+        background-attachment: fixed;
+        color: var(--text-main);
+        line-height: 1.6;
+        margin: 0;
+        padding: 30px 20px;
+        min-height: 100vh;
+    }
+
+    .container { max-width: 1150px; margin: 0 auto; }
+
+    /* Шапка */
+    header {
+        text-align: center;
+        margin-bottom: 60px;
+        padding: 50px 20px;
+        border-bottom: 1px solid var(--border-glow);
+    }
+    h1 {
+        font-size: 3rem;
+        background: linear-gradient(90deg, var(--accent-cyan), var(--accent-purple), var(--accent-cyan));
+        background-size: 200% auto;
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        margin: 0 0 15px 0;
+        font-weight: 800;
+        letter-spacing: -1px;
+        animation: gradient 5s linear infinite;
+    }
+    @keyframes gradient { to { background-position: 200% center; } }
+    .subtitle { color: var(--text-muted); font-size: 1.2rem; margin: 0; font-weight: 300; }
+
+    /* Заголовки секций */
+    h2 {
+        font-size: 1.8rem;
+        color: var(--text-main);
+        margin-bottom: 30px;
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        font-weight: 700;
+    }
+    h2::before {
+        content: '';
+        display: inline-block;
+        width: 8px; height: 32px;
+        background: linear-gradient(180deg, var(--accent-cyan), var(--accent-purple));
+        border-radius: 4px;
+        box-shadow: 0 0 15px var(--accent-cyan);
+    }
+
+    .section { margin-bottom: 80px; }
+    .section-intro { color: var(--text-muted); margin-bottom: 30px; font-size: 1.1rem; }
+    .section-intro strong { color: var(--text-main); }
+
+    /* Сетки */
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 30px; }
+    .usb-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 25px; }
+
+    /* Универсальная карточка */
+    .card {
+        background: var(--bg-card);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid var(--border-glow);
+        border-radius: 20px;
+        padding: 30px;
+        transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        position: relative;
+        overflow: hidden;
+    }
+    .card::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; width: 100%; height: 100%;
+        background: radial-gradient(circle at top right, rgba(255,255,255,0.05), transparent 50%);
+        pointer-events: none;
+    }
+    .card:hover {
+        background: var(--bg-card-hover);
+        transform: translateY(-8px);
+        border-color: rgba(0, 242, 254, 0.4);
+        box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6), 0 0 20px rgba(0, 242, 254, 0.1);
+    }
+
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+    .card-title { font-size: 1.6rem; font-weight: 800; margin: 0; color: #fff; }
+
+    /* Бейджи */
+    .badge {
+        padding: 6px 14px;
+        border-radius: 30px;
+        font-size: 0.75rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+    .badge-sata { background: rgba(255, 145, 0, 0.15); color: var(--accent-orange); border: 1px solid var(--accent-orange); box-shadow: 0 0 10px rgba(255,145,0,0.2); }
+    .badge-nvme { background: rgba(0, 242, 254, 0.15); color: var(--accent-cyan); border: 1px solid var(--accent-cyan); box-shadow: 0 0 10px rgba(0,242,254,0.2); }
+    .badge-univ { background: rgba(176, 102, 254, 0.15); color: var(--accent-purple); border: 1px solid var(--accent-purple); box-shadow: 0 0 10px rgba(176,102,254,0.2); }
+
+    /* Скорости */
+    .speed { font-size: 2rem; font-weight: 900; margin: 20px 0; letter-spacing: -0.5px; }
+    .speed-sata { color: var(--accent-orange); text-shadow: 0 0 15px rgba(255,145,0,0.3); }
+    .speed-nvme { color: var(--accent-cyan); text-shadow: 0 0 15px rgba(0,242,254,0.3); }
+    .speed-univ { color: var(--accent-purple); text-shadow: 0 0 15px rgba(176,102,254,0.3); }
+
+    /* Спецификации */
+    .specs { list-style: none; padding: 0; margin: 20px 0 0 0; }
+    .specs li {
+        padding: 12px 0;
+        border-bottom: 1px dashed rgba(255,255,255,0.08);
+        color: var(--text-muted);
+        font-size: 0.95rem;
+    }
+    .specs li:last-child { border-bottom: none; }
+    .specs li strong { color: var(--text-main); font-weight: 600; }
+
+    /* --- НОВАЯ ВИЗУАЛИЗАЦИЯ СЛОТОВ M.2 --- */
+    .m2-visual-container {
+        background: var(--plate-bg);
+        border-radius: 16px;
+        padding: 25px;
+        margin-bottom: 25px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        box-shadow: inset 0 4px 10px rgba(0,0,0,0.5);
+    }
+
+    .m2-label {
+        color: var(--text-muted);
+        font-size: 0.85rem;
+        margin-bottom: 15px;
+        background: rgba(0,0,0,0.2);
+        padding: 4px 12px;
+        border-radius: 20px;
+    }
+
+    /* Корпус слота (прямоугольник) */
+    .m2-slot-housing {
+        width: 100%;
+        max-width: 280px;
+        height: 50px;
+        background-color: #0b0f19; /* Темный цвет слота */
+        border: 2px solid #1a2233;
+        border-radius: 6px;
+        display: flex;
+        align-items: flex-end; /* Контакты на дне */
+        justify-content: flex-start;
+        overflow: hidden;
+        box-shadow: inset 0 8px 15px rgba(0,0,0,0.8); /* Эффект глубины */
+        position: relative;
+    }
+
+    /* Ряд контактов */
+    .m2-pins-row {
+        display: flex;
+        width: 100%;
+        height: 12px; /* Высота контактов */
+    }
+
+    /* Сам контакт */
+    .m2-pin {
+        background: linear-gradient(180deg, #fcd34d 0%, #fbbf24 100%);
+        height: 100%;
+        box-shadow: 0 -2px 5px rgba(251, 191, 36, 0.3);
+    }
+
+    /* Прорезь (пустое место без контактов) */
+    .m2-gap {
+        background-color: transparent;
+    }
+
+    /* Разметка цифр под слотом */
+    .m2-pin-labels {
+        display: flex;
+        width: 100%;
+        max-width: 280px;
+        margin-top: 10px;
+        font-family: 'Courier New', Courier, monospace;
+        font-size: 0.8rem;
+        color: #6b7280;
+        font-weight: 600;
+    }
+    .m2-pin-labels span { text-align: center; }
+
+    /* --- ИНФО-БОКСЫ --- */
+    .info-box, .warning, .pro-tip, .orientation-hint {
+        border-radius: 16px;
+        padding: 25px;
+        margin-bottom: 30px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .info-box {
+        background: rgba(176, 102, 254, 0.08);
+        border: 1px solid rgba(176, 102, 254, 0.3);
+        border-left: 6px solid var(--accent-purple);
+    }
+    .info-box h3 { color: var(--accent-purple); margin-top: 0; font-size: 1.3rem; }
+    
+    .warning {
+        background: rgba(255, 61, 0, 0.08);
+        border: 1px solid rgba(255, 61, 0, 0.3);
+        border-left: 6px solid var(--accent-red);
+        margin-top: 40px;
+    }
+    .warning h3 { color: var(--accent-red); margin-top: 0; font-size: 1.3rem; }
+
+    .pro-tip {
+        background: rgba(0, 230, 118, 0.08);
+        border: 1px solid rgba(0, 230, 118, 0.3);
+        border-left: 6px solid var(--accent-green);
+        margin-top: 25px;
+    }
+    .pro-tip strong { color: var(--accent-green); font-size: 1.1rem; }
+
+    .orientation-hint {
+        background: rgba(0, 242, 254, 0.05);
+        border: 1px dashed var(--accent-cyan);
+        display: flex;
+        align-items: center;
+        gap: 20px;
+    }
+    .orientation-hint .icon { font-size: 2.5rem; }
+    .orientation-hint p { margin: 0; color: var(--text-muted); font-size: 1.05rem; }
+
+    /* --- USB КАРТОЧКИ --- */
+    .usb-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border-glow);
+        border-radius: 16px;
+        padding: 25px;
+        transition: all 0.3s ease;
+    }
+    .usb-card:hover { border-color: var(--accent-cyan); box-shadow: 0 0 20px rgba(0,242,254,0.1); }
+    
+    .usb-header { display: flex; align-items: center; gap: 15px; margin-bottom: 15px; }
+    
+    .port-icon {
+        width: 50px; height: 50px;
+        border-radius: 12px;
+        display: flex; align-items: center; justify-content: center;
+        font-weight: 800; font-size: 1rem;
+        flex-shrink: 0;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    }
+    
+    .usb-name { font-size: 1.3rem; font-weight: 800; color: #fff; }
+    .usb-legacy { font-size: 0.85rem; color: var(--text-muted); }
+    .usb-speed { font-size: 1.6rem; font-weight: 900; color: var(--accent-green); margin: 10px 0; }
+    .usb-speed span { font-size: 1rem; color: var(--text-muted); font-weight: normal; }
+    .usb-use { font-size: 0.95rem; color: var(--text-muted); }
+    .usb-use strong { color: var(--text-main); }
+
+    /* --- ЛИНЕЙКА РАЗМЕРОВ --- */
+    .ruler-container { background: rgba(0,0,0,0.3); padding: 30px 20px; border-radius: 16px; margin-top: 20px;}
+    .ruler {
+        display: flex;
+        align-items: flex-end;
+        gap: 20px;
+        overflow-x: auto;
+        padding-bottom: 10px;
+    }
+    .ruler-item { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .ruler-bar {
+        height: 14px;
+        background: linear-gradient(90deg, rgba(255,255,255,0.2), rgba(255,255,255,0.05));
+        border-radius: 7px;
+        border: 1px solid rgba(255,255,255,0.1);
+    }
+    .ruler-bar.active {
+        background: linear-gradient(90deg, var(--accent-green), var(--accent-cyan));
+        box-shadow: 0 0 15px rgba(0, 230, 118, 0.4);
+        border: none;
+    }
+    .ruler-label { font-size: 0.85rem; color: var(--text-muted); text-align: center; }
+    .ruler-size { font-weight: 800; color: #fff; font-size: 1.1rem; }
+
+    /* --- ДИАГНОСТИКА --- */
+    .diagnostic-card {
+        background: linear-gradient(135deg, rgba(0, 242, 254, 0.03), rgba(176, 102, 254, 0.03));
+        border: 1px solid rgba(0, 242, 254, 0.2);
+        border-radius: 20px;
+        padding: 35px;
+        margin-bottom: 35px;
+    }
+    .diagnostic-title { font-size: 1.6rem; color: var(--accent-cyan); margin-bottom: 25px; display: flex; align-items: center; gap: 15px; font-weight: 800;}
+    
+    .step-list { list-style: none; padding: 0; margin: 0; position: relative;}
+    .step-list::before {
+        content: ''; position: absolute; left: 20px; top: 0; bottom: 0; width: 2px;
+        background: rgba(255,255,255,0.1);
+    }
+    .step-item {
+        background: rgba(0,0,0,0.3);
+        border-radius: 12px;
+        padding: 20px 20px 20px 40px;
+        margin-bottom: 15px;
+        border-left: 4px solid var(--accent-purple);
+        position: relative;
+        margin-left: 20px;
+    }
+    .step-item::before {
+        content: ''; position: absolute; left: -26px; top: 24px; width: 10px; height: 10px;
+        border-radius: 50%; background: var(--accent-purple); box-shadow: 0 0 10px var(--accent-purple);
+    }
+    .step-item h4 { color: var(--accent-purple); margin: 0 0 10px 0; font-size: 1.2rem; }
+    .step-item p { margin: 8px 0; color: var(--text-muted); }
+    .step-item strong { color: #fff; }
+
+    /* --- ЦВЕТОВОЙ ГИД С РАЗЪЕМАМИ --- */
+    .color-guide { 
+        display: grid; 
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); 
+        gap: 20px; 
+        margin-top: 25px; 
+    }
+    .color-item {
+        background: rgba(0,0,0,0.4);
+        border-radius: 12px;
+        padding: 25px 15px;
+        text-align: center;
+        border: 1px solid rgba(255,255,255,0.05);
+        transition: transform 0.3s, box-shadow 0.3s;
+    }
+    .color-item:hover { 
+        transform: translateY(-5px); 
+        box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+        border-color: rgba(255,255,255,0.15);
+    }
+
+    /* Макеты разъемов */
+    .port-mockup {
+        width: 70px; height: 40px;
+        background: #0d1220;
+        border: 2px solid #2a3449;
+        border-radius: 6px;
+        margin: 0 auto 15px;
+        display: flex;
+        align-items: flex-start; /* Язычок сверху */
+        justify-content: center;
+        padding-top: 5px; 
+        box-sizing: border-box;
+        position: relative;
+        box-shadow: inset 0 0 10px rgba(0,0,0,0.8);
+    }
+
+    .port-tongue {
+        width: 50px; height: 10px;
+        border-radius: 0 0 3px 3px; 
+        box-shadow: 0 3px 5px rgba(0,0,0,0.5);
+    }
+
+    .tongue-black { background: #1a1a1a; border: 1px solid #333; border-top: none; }
+    .tongue-blue { background: #0055ff; box-shadow: 0 0 10px rgba(0, 85, 255, 0.6); }
+    .tongue-red { background: #ff0033; box-shadow: 0 0 10px rgba(255, 0, 51, 0.6); }
+    .tongue-teal { background: #00e5ff; box-shadow: 0 0 10px rgba(0, 229, 255, 0.6); }
+
+    .port-mockup.type-c {
+        width: 50px; height: 24px; border-radius: 12px;
+        display: flex; align-items: center; justify-content: center; 
+        padding-top: 0;
+    }
+    .type-c-inner {
+        width: 30px; height: 6px;
+        background: transparent;
+        border: 1px solid #555;
+        border-radius: 3px;
+    }
+
+    .color-item strong { display: block; color: var(--text-main); margin-bottom: 8px; font-size: 1.05rem; }
+    .color-item span { font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; display: block;}
+
+    /* Футер */
+    footer {
+        text-align: center;
+        margin-top: 80px;
+        padding: 40px 20px;
+        color: var(--text-muted);
+        font-size: 1rem;
+        border-top: 1px solid var(--border-glow);
+    }
+    footer p { margin: 5px 0; }
+</style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>💾 Интерфейсы и Форм-факторы</h1>
+        <p class="subtitle">M.2 (NGFF), SATA, NVMe и USB. Визуальный гид, который расставит всё по местам.</p>
+    </header>
+
+    <!-- SECTION 1: M.2 KEYS -->
+    <section class="section">
+        <h2>📌 Часть 1: Ключи M.2 и Протоколы</h2>
+        <p class="section-intro">
+            Размер платы (например, 2280) — это только физический размер. <strong>Ключ (прорезь)</strong> определяет, какой протокол (SATA или PCIe) используется. Неправильный ключ = диск не влезет или не заработает.
+        </p>
+
+        <!-- NGFF Info Box -->
+        <div class="info-box">
+            <h3>🏷️ Что такое NGFF?</h3>
+            <p style="color: var(--text-muted); margin: 0;">
+                <strong style="color: var(--text-main);">NGFF (Next Generation Form Factor)</strong> — это <em>старое официальное название</em> стандарта M.2. 
+                До 2013 года форм-фактор назывался именно NGFF, а потом его переименовали в более короткое «M.2».
+            </p>
+            <p style="color: var(--text-muted); margin: 10px 0 0 0;">
+                🛒 <strong style="color: var(--text-main);">Где встречается:</strong> на упаковках старых SSD, в описаниях товаров на AliExpress/Amazon, в BIOS старых ноутбуков, в документации к материнским платам. 
+                <strong style="color: var(--accent-green);">NGFF = M.2</strong>. Это одно и то же.
+            </p>
+        </div>
+
+        <!-- Orientation Hint -->
+        <div class="orientation-hint">
+            <div class="icon">👁️</div>
+            <p>
+                <strong>Как смотреть на схемы ниже:</strong> крепёжный винт находится <strong>напротив разъёма</strong> (перпендикулярно ему). Мы смотрим на разъём <strong>«от первого лица» этого винта</strong> — то есть винт как бы за нашей спиной, а разъём перед глазами. В такой ориентации и определяется положение прорези.
+            </p>
+        </div>
+
+        <div class="grid">
+            <!-- B Key -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">B Key</h3>
+                    <span class="badge badge-sata">SATA / PCIe x2</span>
+                </div>
+                
+                <div class="m2-visual-container">
+                    <div class="m2-label">Прорезь справа от контакта</div>
+                    
+                    <div class="m2-slot-housing">
+                        <div class="m2-pins-row">
+                            <!-- Большая секция контактов (69 pins) -->
+                            <div class="m2-pin" style="width: 78%;"></div>
+                            <!-- Прорезь (Gap) -->
+                            <div class="m2-gap" style="width: 8%;"></div>
+                            <!-- Малая секция контактов (6 pins) -->
+                            <div class="m2-pin" style="width: 14%;"></div>
+                        </div>
+                    </div>
+
+                    <div class="m2-pin-labels">
+                        <span style="width: 78%;">69 pins</span>
+                        <span style="width: 8%;"></span>
+                        <span style="width: 14%;">6</span>
+                    </div>
+                </div>
+
+                <div class="speed speed-sata">до ~600 МБ/с</div>
+                <ul class="specs">
+                    <li><strong>Протокол:</strong> SATA (AHCI) или PCIe x2</li>
+                    <li><strong>Слоты:</strong> B Key, B+M Key</li>
+                    <li><strong>Применение:</strong> Бюджетные SSD, старые ноутбуки, WWAN-модули</li>
+                </ul>
+            </div>
+
+            <!-- B+M Key -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">B+M Key</h3>
+                    <span class="badge badge-univ">Универсальный</span>
+                </div>
+
+                <div class="m2-visual-container">
+                    <div class="m2-label">Две прорези (B и M)</div>
+                    
+                    <div class="m2-slot-housing">
+                        <div class="m2-pins-row">
+                            <!-- Малая секция (9 pins) -->
+                            <div class="m2-pin" style="width: 14%;"></div>
+                            <!-- Прорезь M -->
+                            <div class="m2-gap" style="width: 8%;"></div>
+                            <!-- Средняя секция (60 pins) -->
+                            <div class="m2-pin" style="width: 56%;"></div>
+                            <!-- Прорезь B -->
+                            <div class="m2-gap" style="width: 8%;"></div>
+                            <!-- Малая секция (6 pins) -->
+                            <div class="m2-pin" style="width: 14%;"></div>
+                        </div>
+                    </div>
+
+                    <div class="m2-pin-labels">
+                        <span style="width: 14%;">9</span>
+                        <span style="width: 8%;"></span>
+                        <span style="width: 56%;">60 pins</span>
+                        <span style="width: 8%;"></span>
+                        <span style="width: 14%;">6</span>
+                    </div>
+                </div>
+
+                <div class="speed speed-univ">до ~1000 МБ/с</div>
+                <ul class="specs">
+                    <li><strong>Протокол:</strong> SATA или NVMe (PCIe x2)</li>
+                    <li><strong>Слоты:</strong> B, M и B+M (Физически влезет почти везде)</li>
+                    <li><strong>Применение:</strong> Переходные модели SSD, OEM ноутбуки</li>
+                </ul>
+            </div>
+
+            <!-- M Key -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">M Key</h3>
+                    <span class="badge badge-nvme">NVMe (PCIe x4)</span>
+                </div>
+
+                <div class="m2-visual-container">
+                    <div class="m2-label">Прорезь слева от контакта</div>
+                    
+                    <div class="m2-slot-housing">
+                        <div class="m2-pins-row">
+                            <!-- Малая секция (5 pins) -->
+                            <div class="m2-pin" style="width: 12%;"></div>
+                            <!-- Прорезь M -->
+                            <div class="m2-gap" style="width: 8%;"></div>
+                            <!-- Большая секция (66 pins) -->
+                            <div class="m2-pin" style="width: 80%;"></div>
+                        </div>
+                    </div>
+
+                    <div class="m2-pin-labels">
+                        <span style="width: 12%;">5</span>
+                        <span style="width: 8%;"></span>
+                        <span style="width: 80%;">66 pins</span>
+                    </div>
+                </div>
+
+                <div class="speed speed-nvme">3500 - 7500+ МБ/с</div>
+                <ul class="specs">
+                    <li><strong>Протокол:</strong> NVMe (PCIe x4)</li>
+                    <li><strong>Слоты:</strong> M Key, B+M Key</li>
+                    <li><strong>Применение:</strong> Современные ПК, PS5, топовые ноутбуки</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- M.2 Physical Sizes -->
+        <div class="card" style="margin-top: 40px;">
+            <h3 style="margin-top:0; color: #fff;">📏 Физические размеры M.2 (Форм-фактор)</h3>
+            <p style="color: var(--text-muted); margin-bottom: 20px;">Первая цифра — ширина (всегда 22 мм), вторая — длина в мм.</p>
+            
+            <div class="ruler-container">
+                <div class="ruler">
+                    <div class="ruler-item">
+                        <div class="ruler-size">2230</div>
+                        <div class="ruler-bar" style="width: 30px;"></div>
+                        <div class="ruler-label">Steam Deck, планшеты</div>
+                    </div>
+                    <div class="ruler-item">
+                        <div class="ruler-size">2242</div>
+                        <div class="ruler-bar" style="width: 42px;"></div>
+                        <div class="ruler-label">Компактные ноутбуки</div>
+                    </div>
+                    <div class="ruler-item">
+                        <div class="ruler-size" style="color: var(--accent-green);">2280</div>
+                        <div class="ruler-bar active" style="width: 90px;"></div>
+                        <div class="ruler-label" style="color: var(--accent-green); font-weight:bold;">Стандарт (ПК и Ноутбуки)</div>
+                    </div>
+                    <div class="ruler-item">
+                        <div class="ruler-size">22110</div>
+                        <div class="ruler-bar" style="width: 130px;"></div>
+                        <div class="ruler-label">Серверы, рабочие станции</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="warning">
+            <h3>⚠️ Ловушка совместимости (SATA vs NVMe)</h3>
+            <p style="margin-bottom:0;">Физический ключ — это только половина дела. <strong>Слот M.2 на материнской плате может поддерживать только SATA или только NVMe (PCIe)!</strong> Если вы вставите NVMe диск (M Key) в слот, который разведен только по SATA (даже если он имеет ключ M), система его не увидит. <em>Всегда читайте мануал к материнской плате.</em></p>
+        </div>
+    </section>
+
+    <!-- SECTION 2: USB GENERATIONS -->
+    <section class="section">
+        <h2>🔌 Часть 2: Эволюция USB и Скорости</h2>
+        <p class="section-intro">
+            Маркетинг USB-IF запутал всех. Мы убрали лишний шум и оставили только суть: что это, какая скорость и для чего лучше всего подходит.
+        </p>
+
+        <div class="usb-grid">
+            <!-- USB 2.0 -->
+            <div class="usb-card">
+                <div class="usb-header">
+                    <div class="port-icon" style="background: #333; color: #fff;">2.0</div>
+                    <div>
+                        <div class="usb-name">USB 2.0</div>
+                        <div class="usb-legacy">Hi-Speed</div>
+                    </div>
+                </div>
+                <div class="usb-speed" style="color: var(--text-muted);">480 Мбит/с <span>(~60 МБ/с)</span></div>
+                <div class="usb-use"><strong>Для чего:</strong> Мышки, клавиатуры, простые флешки, геймпады.</div>
+            </div>
+
+            <!-- USB 3.2 Gen 1 -->
+            <div class="usb-card">
+                <div class="usb-header">
+                    <div class="port-icon" style="background: #0055ff; color: #fff;">3.0</div>
+                    <div>
+                        <div class="usb-name">USB 3.2 Gen 1</div>
+                        <div class="usb-legacy">Ранее: USB 3.0 / 3.1 Gen 1</div>
+                    </div>
+                </div>
+                <div class="usb-speed">5 Гбит/с <span>(~500 МБ/с)</span></div>
+                <div class="usb-use"><strong>Для чего:</strong> Внешние HDD, быстрые флешки, веб-камеры. Самый частый порт.</div>
+            </div>
+
+            <!-- USB 3.2 Gen 2 -->
+            <div class="usb-card">
+                <div class="usb-header">
+                    <div class="port-icon" style="background: #ff0033; color: #fff;">10G</div>
+                    <div>
+                        <div class="usb-name">USB 3.2 Gen 2</div>
+                        <div class="usb-legacy">Ранее: USB 3.1 Gen 2</div>
+                    </div>
+                </div>
+                <div class="usb-speed">10 Гбит/с <span>(~1 ГБ/с)</span></div>
+                <div class="usb-use"><strong>Для чего:</strong> Внешние SSD (Samsung T7), быстрые RAID-массивы.</div>
+            </div>
+
+            <!-- USB 3.2 Gen 2x2 -->
+            <div class="usb-card">
+                <div class="usb-header">
+                    <div class="port-icon" style="background: #00e5ff; color: #000;">20G</div>
+                    <div>
+                        <div class="usb-name">USB 3.2 Gen 2x2</div>
+                        <div class="usb-legacy">Только Type-C!</div>
+                    </div>
+                </div>
+                <div class="usb-speed">20 Гбит/с <span>(~2 ГБ/с)</span></div>
+                <div class="usb-use"><strong>Для чего:</strong> Топовые внешние SSD. <em>Требует поддержки и от диска, и от порта.</em></div>
+            </div>
+
+            <!-- USB4 -->
+            <div class="usb-card">
+                <div class="usb-header">
+                    <div class="port-icon" style="background: linear-gradient(135deg, #b066fe, #00f2fe); color: #fff;">U4</div>
+                    <div>
+                        <div class="usb-name">USB4</div>
+                        <div class="usb-legacy">Gen 2x2 / Gen 3x2</div>
+                    </div>
+                </div>
+                <div class="usb-speed">20-40 Гбит/с</div>
+                <div class="usb-use"><strong>Для чего:</strong> Универсальный стандарт. Поддержка eGPU, док-станций с 2-3 мониторами.</div>
+            </div>
+
+            <!-- Thunderbolt -->
+            <div class="usb-card" style="border-color: rgba(255,255,255,0.3); background: rgba(255,255,255,0.03);">
+                <div class="usb-header">
+                    <div class="port-icon" style="background: #fff; color: #000;">⚡</div>
+                    <div>
+                        <div class="usb-name">Thunderbolt 3 / 4</div>
+                        <div class="usb-legacy">Разъем Type-C (Intel)</div>
+                    </div>
+                </div>
+                <div class="usb-speed" style="color: #fff;">40 Гбит/с</div>
+                <div class="usb-use"><strong>Для чего:</strong> Внешние видеокарты (eGPU), профессиональные док-станции, захват видео 4K/8K. <em>Обязательно требует сертификации Intel.</em></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION 3: VISUAL DIAGNOSTIC GUIDE -->
+    <section class="section">
+        <h2>🔍 Часть 3: Визуальная диагностика без интернета</h2>
+        <p class="section-intro">
+            Что делать, если перед тобой «голая» материнская плата или ноутбук, а интернета под рукой нет? Вот пошаговый алгоритм определения разъемов по физическим маркерам.
+        </p>
+
+        <!-- M.2 Diagnostic -->
+        <div class="diagnostic-card">
+            <h3 class="diagnostic-title">📌 Диагностика слотов M.2</h3>
+            
+            <ul class="step-list">
+                <li class="step-item">
+                    <h4>Шаг 0: Правильная ориентация 👁️</h4>
+                    <p>Поверни плату так, чтобы <strong>отверстие под крепёжный винт было напротив тебя</strong> (перпендикулярно разъёму). Ты смотришь на разъём «от первого лица» винта. Только в этой ориентации правильно определяются «левая» и «правая» прорези.</p>
+                </li>
+
+                <li class="step-item">
+                    <h4>Шаг 1: Смотрим на прорезь (ключ) в слоте</h4>
+                    <p>В слоте есть пластиковая перегородка (ключ). Считай визуально секции контактов:</p>
+                    <p>🔹 <strong>Маленькая секция из 5 контактов СЛЕВА, большая справа</strong> — это <strong>M Key</strong> (NVMe PCIe x4, быстрый).</p>
+                    <p>🔹 <strong>Большая секция слева, маленькая из 6 контактов СПРАВА</strong> — это <strong>B Key</strong> (SATA / PCIe x2, медленный).</p>
+                    <p>🔹 <strong>Три секции: маленькая — большая — маленькая</strong> — это универсальный <strong>B+M Key</strong>.</p>
+                </li>
+
+                <li class="step-item">
+                    <h4>Шаг 2: Ищем надписи на плате</h4>
+                    <p>Производители почти всегда пишут рядом со слотом мелким шрифтом:</p>
+                    <p><strong>M.2_1</strong> или <strong>M.2_WIFI</strong> — обычно для Wi-Fi модулей (часто B Key).</p>
+                    <p><strong>M.2_SSD</strong> или <strong>M.2_NVMe</strong> — для дисков.</p>
+                    <p>Иногда пишут прямо протокол: <strong>PCIe</strong> или <strong>SATA</strong>.</p>
+                </li>
+
+                <li class="step-item">
+                    <h4>Шаг 3: Правило «Первого слота»</h4>
+                    <p>На большинстве современных плат самый верхний слот M.2 (ближе к процессору) почти всегда поддерживает <strong>NVMe (PCIe)</strong>. Нижние слоты могут быть «комбинированными» (делят линии с SATA-портами).</p>
+                </li>
+            </ul>
+
+            <div class="pro-tip">
+                <strong>💡 Лайфхак:</strong> Если ты видишь на материнской плате рядом со слотом M.2 <strong>два отверстия под винты</strong> (одно на отметке 80 мм, другое на 60 мм), то этот слот точно рассчитан на полноразмерные SSD (2280). Если отверстие только одно и оно очень близко к слоту (2230 или 2242), то, скорее всего, это слот под Wi-Fi модуль или очень короткий SSD для планшета/ноутбука.
+            </div>
+        </div>
+
+        <!-- USB Diagnostic -->
+        <div class="diagnostic-card" style="border-color: rgba(176, 102, 254, 0.3); background: linear-gradient(135deg, rgba(176, 102, 254, 0.03), rgba(255, 61, 0, 0.03));">
+            <h3 class="diagnostic-title" style="color: var(--accent-purple);">🔌 Диагностика портов USB</h3>
+            <p style="color: var(--text-muted); margin-bottom: 15px;">
+                Производители используют цветовую кодировку пластикового «язычка» внутри порта. Обрати внимание, что язычок крепится сверху:
+            </p>
+
+            <div class="color-guide">
+                <!-- USB 2.0 -->
+                <div class="color-item">
+                    <div class="port-mockup">
+                        <div class="port-tongue tongue-black"></div>
+                    </div>
+                    <strong>Черный / Белый</strong>
+                    <span style="color: #888;">USB 2.0<br>Медленно (480 Мбит/с)<br>Для мышек, клавиатур</span>
+                </div>
+
+                <!-- USB 3.0 -->
+                <div class="color-item">
+                    <div class="port-mockup">
+                        <div class="port-tongue tongue-blue"></div>
+                    </div>
+                    <strong style="color: #4da6ff;">Синий</strong>
+                    <span>USB 3.2 Gen 1<br>Стандарт (5 Гбит/с)<br>Для флешек, внешних HDD</span>
+                </div>
+
+                <!-- USB 3.1/3.2 -->
+                <div class="color-item">
+                    <div class="port-mockup">
+                        <div class="port-tongue tongue-red"></div>
+                    </div>
+                    <strong><span style="color: #ff4d6d;">Красный</span> / <span style="color: #ff9100;">Оранжевый</span></strong>
+                    <span>USB 3.2 Gen 2<br>Быстрый (10 Гбит/с)<br>Для внешних SSD</span>
+                </div>
+
+                <!-- Teal (BC 1.2) -->
+                <div class="color-item">
+                    <div class="port-mockup">
+                        <div class="port-tongue tongue-teal"></div>
+                    </div>
+                    <strong style="color: #00e5ff;">Бирюзовый</strong>
+                    <span>10/20 Гбит/с<br>или BC 1.2 (Зарядка)<br>Для быстрой зарядки</span>
+                </div>
+
+                <!-- USB Type-C -->
+                <div class="color-item">
+                    <div class="port-mockup type-c">
+                        <div class="type-c-inner"></div>
+                    </div>
+                    <strong style="color: var(--pin-color);">Type-C</strong>
+                    <span>Современный<br>Симметричный<br>(Скорость зависит от версии)</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Type-C Diagnostic -->
+        <div class="diagnostic-card">
+            <h3 class="diagnostic-title">⚡ Диагностика портов Type-C</h3>
+            <p style="color: var(--text-muted); margin-bottom: 15px;">
+                С Type-C сложнее, так как все порты выглядят одинаково (овальные). Но есть подсказки по значкам рядом с портом:
+            </p>
+
+            <ul class="step-list">
+                <li class="step-item">
+                    <h4>Значок молнии (⚡)</h4>
+                    <p>Это почти гарантированно <strong>Thunderbolt</strong> или высокоскоростной <strong>USB4</strong> (40 Гбит/с).</p>
+                </li>
+
+                <li class="step-item">
+                    <h4>Значок "SS" с цифрой</h4>
+                    <p><strong>SS 10</strong> или <strong>SS 20</strong> — указывает на скорость 10 или 20 Гбит/с соответственно.</p>
+                </li>
+
+                <li class="step-item">
+                    <h4>Просто значок USB</h4>
+                    <p>Скорее всего, это стандартный <strong>USB 3.2 Gen 1</strong> или <strong>Gen 2</strong> (5-10 Гбит/с).</p>
+                </li>
+            </ul>
+        </div>
+
+        <div class="warning" style="border-left-color: var(--accent-green); background: rgba(0, 230, 118, 0.05);">
+            <h3 style="color: var(--accent-green);">🛡️ Главное правило безопасности</h3>
+            <p style="margin-bottom:0;">Если ты не уверен, поддерживает ли слот M.2 SATA-диски, лучше купи <strong>NVMe (M Key)</strong>. Они сейчас стоят почти столько же, но работают в 5–10 раз быстрее и подходят в большинство современных слотов M.2.</p>
+        </div>
+    </section>
+
+    <footer>
+        <p>🐾 Шпаргалка создана для быстрого доступа к информации. Сохраните в закладки!</p>
+        <p style="font-size: 0.85rem; margin-top: 15px; color: #4b5563;">Обновлено: Декабрь 2026 | Дизайн & Верстка: KItIK AI</p>
+    </footer>
+</div>
+
+</body>
+</html>
